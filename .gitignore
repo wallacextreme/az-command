@@ -1,0 +1,6 @@
+node_modules/
+dist/
+az-command-pwa-dist.zip
+firebase-debug.log
+.DS_Store
+Thumbs.db
