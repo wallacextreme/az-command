@@ -7,6 +7,7 @@ import {
   openQuickAction,
   toggleTheme,
 } from '../core/store';
+import { escapeHtml } from '../core/format';
 import type { AppRoute } from '../core/types';
 import { bindCashView, renderCashView } from './views/cashView';
 import { bindClientsView, renderClientsView } from './views/clientsView';
@@ -101,6 +102,22 @@ export function renderApp(root: HTMLElement): void {
         </nav>
 
         <div class="p-3 border-t border-[var(--border-subtle)] space-y-2">
+          ${
+            state.playbookUrl
+              ? `
+            <a
+              href="${escapeHtml(state.playbookUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary w-full text-xs"
+              title="Abrir AZ-PLAYBOOK em nova aba"
+            >
+              ${icon('externalLink', 'w-4 h-4 text-orange-500')}
+              <span>Abrir AZ-PLAYBOOK</span>
+            </a>
+          `
+              : ''
+          }
           <button type="button" data-open-qa class="btn-primary w-full">
             ${icon('plus', 'w-5 h-5')}
             <span>Ação Rápida</span>
@@ -131,6 +148,23 @@ export function renderApp(root: HTMLElement): void {
             </div>
           </div>
           <div class="flex items-center gap-1">
+            ${
+              state.playbookUrl
+                ? `
+              <a
+                href="${escapeHtml(state.playbookUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="min-h-[44px] px-2 flex items-center gap-1 rounded-lg hover:bg-[var(--bg-elevated)] text-[11px] font-bold text-orange-500"
+                aria-label="Abrir AZ-PLAYBOOK"
+                title="Abrir AZ-PLAYBOOK"
+              >
+                ${icon('externalLink', 'w-4 h-4')}
+                <span class="hidden sm:inline">Playbook</span>
+              </a>
+            `
+                : ''
+            }
             <button type="button" data-nav="huddle" class="tap-target flex items-center justify-center rounded-lg hover:bg-[var(--bg-elevated)]" aria-label="Alinhamento diário">
               ${icon('huddle', 'w-5 h-5 text-orange-500')}
             </button>

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowLeft,
+  ArrowLeftRight,
   ArrowUpRight,
   Bike,
   Building2,
@@ -14,6 +15,7 @@ import {
   Copy,
   Database,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   FileText,
   Filter,
@@ -87,6 +89,8 @@ export const ICONS = {
   trendDown: TrendingDown,
   minus: Minus,
   smartphone: Smartphone,
+  externalLink: ExternalLink,
+  bridge: ArrowLeftRight,
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -1,14 +1,19 @@
 import { icon } from '../../components/icons';
 import { getYearMonth, toLocalDateStr } from '../../core/dates';
+import {
+  ECOSYSTEM_SCHEMA_VERSION,
+  exportForPlaybookJson,
+  importFromPlaybookJson,
+} from '../../core/ecosystemBridge';
 import { escapeHtml, formatCurrency } from '../../core/format';
-import { getState, refreshDataset, showToast } from '../../core/store';
+import { getState, refreshDataset, setPlaybookUrl, showToast } from '../../core/store';
 import type { GoalScope } from '../../core/types';
 import { exportBackupJson, importBackupJson } from '../../db/backup';
 import { db } from '../../db/schema';
 import { clearAllData, seedDemoData } from '../../db/seed';
 
 export function renderSettingsView(): string {
-  const { dataset, isOnline } = getState();
+  const { dataset, isOnline, playbookUrl } = getState();
   const currentYm = getYearMonth(toLocalDateStr(new Date()));
   const storeGoal = dataset.goals.find((g) => g.scope === 'LOJA' && g.period === currentYm);
   const allGoals = [...dataset.goals].sort(
@@ -44,6 +49,59 @@ export function renderSettingsView(): string {
         </div>
         <div class="text-xs text-[var(--text-muted)] tabular-nums">
           ${dataset.clients.length} oficinas • ${dataset.sales.length} vendas • ${dataset.quotes.length} orç.
+        </div>
+      </section>
+
+      <!-- Integração Combo: AZ-PLAYBOOK (az-ecosystem-v1) -->
+      <section class="card-surface p-4 space-y-3 border-orange-500/35">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            ${icon('bridge', 'w-5 h-5 text-orange-500')}
+            <div>
+              <h2 class="text-base font-bold">Integração Combo — AZ-PLAYBOOK</h2>
+              <p class="text-xs text-[var(--text-muted)]">Sincronização offline de mão dupla via contrato <code class="px-1 py-0.5 rounded bg-[var(--bg-elevated)]">${ECOSYSTEM_SCHEMA_VERSION}</code></p>
+            </div>
+          </div>
+          ${
+            playbookUrl
+              ? `
+            <a href="${escapeHtml(playbookUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs">
+              ${icon('externalLink', 'w-4 h-4 text-orange-500')}
+              <span>Abrir AZ-PLAYBOOK</span>
+            </a>
+          `
+              : ''
+          }
+        </div>
+
+        <form id="playbook-url-form" class="flex flex-col sm:flex-row gap-2 sm:items-end">
+          <div class="flex-1">
+            <label for="az-playbook-url" class="block text-xs font-semibold text-[var(--text-muted)] mb-1">URL do AZ-PLAYBOOK (para atalho rápido no cabeçalho)</label>
+            <input
+              id="az-playbook-url"
+              name="azPlaybookUrl"
+              type="url"
+              value="${escapeHtml(playbookUrl)}"
+              placeholder="https://seu-usuario.github.io/az-playbook/"
+              class="input-field text-sm"
+            />
+          </div>
+          <button type="submit" class="btn-secondary shrink-0">
+            ${icon('check', 'w-4 h-4')}
+            <span>Salvar URL</span>
+          </button>
+        </form>
+
+        <div class="flex flex-wrap gap-2.5 pt-1">
+          <button type="button" data-export-playbook class="btn-primary">
+            ${icon('download', 'w-4 h-4')}
+            <span>Exportar Carteira p/ AZ-PLAYBOOK (JSON)</span>
+          </button>
+          <label class="btn-secondary cursor-pointer">
+            ${icon('upload', 'w-4 h-4')}
+            <span>Importar Retorno do AZ-PLAYBOOK (JSON)</span>
+            <input id="import-playbook-input" type="file" accept="application/json,.json" class="sr-only" />
+          </label>
         </div>
       </section>
 
@@ -175,6 +233,57 @@ export function renderSettingsView(): string {
 }
 
 export function bindSettingsView(root: HTMLElement): void {
+  const playbookForm = root.querySelector<HTMLFormElement>('#playbook-url-form');
+  playbookForm?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(playbookForm);
+    try {
+      const saved = setPlaybookUrl(String(fd.get('azPlaybookUrl') ?? ''));
+      showToast(
+        saved
+          ? 'URL do AZ-PLAYBOOK salva! Atalho ativado no cabeçalho.'
+          : 'Atalho do AZ-PLAYBOOK removido.',
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'URL inválida.', 'error');
+    }
+  });
+
+  root.querySelector('[data-export-playbook]')?.addEventListener('click', () => {
+    const res = exportForPlaybookJson(getState().dataset);
+    showToast(`Carteira exportada p/ AZ-PLAYBOOK (${res.clientsCount} oficinas): ${res.filename}`);
+  });
+
+  const pbInput = root.querySelector<HTMLInputElement>('#import-playbook-input');
+  pbInput?.addEventListener('change', async () => {
+    const file = pbInput.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = await importFromPlaybookJson(text);
+      await refreshDataset();
+      const parts = [
+        `${res.callsAdded} ligações`,
+        `${res.quotesAdded} orç.`,
+        `${res.salesAdded} vendas`,
+        `${res.racPlansUpdated} RAC`,
+        `${res.huddlesAdded} alinh.`,
+      ];
+      const extra =
+        res.duplicatesSkipped + res.unmatchedSkipped > 0
+          ? ` (ignorados: ${res.duplicatesSkipped} dup., ${res.unmatchedSkipped} sem oficina)`
+          : '';
+      showToast(`Retorno AZ-PLAYBOOK importado: ${parts.join(', ')}${extra}.`);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Erro ao importar arquivo do AZ-PLAYBOOK.',
+        'error',
+      );
+    } finally {
+      pbInput.value = '';
+    }
+  });
+
   root.querySelector('[data-export-json]')?.addEventListener('click', async () => {
     const res = await exportBackupJson();
     showToast(`Backup salvo (${res.totalRecords} registros): ${res.filename}`);

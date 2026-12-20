@@ -1,5 +1,6 @@
 import { loadFullDataset } from '../db/schema';
 import { addDays, toLocalDateStr } from './dates';
+import { getPlaybookUrl, savePlaybookUrl } from './ecosystemBridge';
 import type {
   AppRoute,
   DatasetSnapshot,
@@ -19,6 +20,7 @@ export interface AppState {
   operationsTab: OperationsTab;
   filters: GlobalFilters;
   theme: ThemeMode;
+  playbookUrl: string;
   dataset: DatasetSnapshot;
   isOnline: boolean;
   isReady: boolean;
@@ -95,6 +97,7 @@ const state: AppState = {
   operationsTab: 'sales',
   filters: loadSavedFilters(),
   theme: loadSavedTheme(),
+  playbookUrl: getPlaybookUrl(),
   dataset: emptyDataset(),
   isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
   isReady: false,
@@ -144,6 +147,13 @@ export function setTheme(theme: ThemeMode): void {
 
 export function toggleTheme(): void {
   setTheme(state.theme === 'dark' ? 'light' : 'dark');
+}
+
+export function setPlaybookUrl(rawUrl: string): string {
+  const saved = savePlaybookUrl(rawUrl);
+  state.playbookUrl = saved;
+  notify();
+  return saved;
 }
 
 export function navigate(

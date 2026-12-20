@@ -16,7 +16,8 @@ import {
   toLocalDateStr,
 } from '../../core/dates';
 import { escapeHtml, formatCurrency, formatPercent } from '../../core/format';
-import { getState, navigate, openQuickAction } from '../../core/store';
+import { exportForPlaybookJson } from '../../core/ecosystemBridge';
+import { getState, navigate, openQuickAction, showToast } from '../../core/store';
 import type { ClientStatus, ClientTier } from '../../core/types';
 
 let searchQuery = '';
@@ -73,10 +74,22 @@ export function renderClientsView(): string {
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Oficinas & Carteira RAC</h1>
           <p class="text-xs sm:text-sm text-[var(--text-muted)]">${dataset.clients.length} oficinas cadastradas • clique para abrir o Raio-X</p>
         </div>
-        <button type="button" data-new-client class="btn-primary">
-          ${icon('plus', 'w-4 h-4')}
-          <span>Nova Oficina</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-export-playbook
+            class="btn-secondary text-xs sm:text-sm"
+            title="Exportar Carteira p/ AZ-PLAYBOOK (JSON)"
+          >
+            ${icon('bridge', 'w-4 h-4 text-orange-500')}
+            <span class="hidden sm:inline">Exportar p/ AZ-PLAYBOOK</span>
+            <span class="sm:hidden">Playbook</span>
+          </button>
+          <button type="button" data-new-client class="btn-primary">
+            ${icon('plus', 'w-4 h-4')}
+            <span>Nova Oficina</span>
+          </button>
+        </div>
       </div>
 
       <section class="card-surface p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -164,6 +177,13 @@ export function renderClientsView(): string {
 
 export function bindClientsView(root: HTMLElement, rerender: () => void): void {
   const { dataset } = getState();
+
+  root.querySelectorAll<HTMLButtonElement>('[data-export-playbook]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const res = exportForPlaybookJson(getState().dataset);
+      showToast(`Carteira exportada p/ AZ-PLAYBOOK (${res.clientsCount} oficinas): ${res.filename}`);
+    });
+  });
 
   root.querySelectorAll<HTMLButtonElement>('[data-new-client]').forEach((btn) => {
     btn.addEventListener('click', () => openClientFormModal(null));
