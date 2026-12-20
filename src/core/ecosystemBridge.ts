@@ -26,6 +26,7 @@ import type {
 } from './types';
 
 export const ECOSYSTEM_SCHEMA_VERSION = 'az-ecosystem-v1' as const;
+export const DEFAULT_PLAYBOOK_URL = 'https://wallacextreme.github.io/az-playbook/';
 const PLAYBOOK_URL_STORAGE_KEY = 'az_command_playbook_url_v1';
 
 export interface EcosystemClientSummary {
@@ -237,21 +238,18 @@ export function validatePlaybookUrl(raw: string): string {
 
 export function getPlaybookUrl(): string {
   try {
-    const raw = localStorage.getItem(PLAYBOOK_URL_STORAGE_KEY) ?? '';
+    const raw = localStorage.getItem(PLAYBOOK_URL_STORAGE_KEY);
+    if (raw === null) return DEFAULT_PLAYBOOK_URL;
     return validatePlaybookUrl(raw);
   } catch {
-    return '';
+    return DEFAULT_PLAYBOOK_URL;
   }
 }
 
 export function savePlaybookUrl(raw: string): string {
   const validated = validatePlaybookUrl(raw);
   try {
-    if (validated) {
-      localStorage.setItem(PLAYBOOK_URL_STORAGE_KEY, validated);
-    } else {
-      localStorage.removeItem(PLAYBOOK_URL_STORAGE_KEY);
-    }
+    localStorage.setItem(PLAYBOOK_URL_STORAGE_KEY, validated);
   } catch {
     throw new Error('Não foi possível salvar a URL do AZ-PLAYBOOK neste navegador.');
   }
